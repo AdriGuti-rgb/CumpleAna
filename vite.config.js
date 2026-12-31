@@ -10,9 +10,13 @@ import {
   validateProgressUpdate,
 } from './lib/progress.js';
 
-const progressFile = resolve(process.cwd(), 'data', 'progress.json');
+function getProgressFile(testMode) {
+  const fileName = testMode ? 'progress-test.json' : 'progress.json';
+  return resolve(process.cwd(), 'data', fileName);
+}
 
-async function readLocalProgress() {
+async function readLocalProgress(testMode) {
+  const progressFile = getProgressFile(testMode);
   try {
     const saved = JSON.parse(await readFile(progressFile, 'utf8'));
     return normalizeProgress(saved);
@@ -50,8 +54,9 @@ function localProgressApi() {
     configureServer(server) {
       server.middlewares.use('/api/progress', async (request, response, next) => {
         try {
+          const testMode = new URL(request.url, 'http://localhost').searchParams.get('test') === '1';
           if (request.method === 'GET') {
-            sendJson(response, 200, await readLocalProgress());
+            sendJson(response, 200, await readLocalProgress(testMode));
             return;
           }
           if (request.method !== 'PUT') {
@@ -60,9 +65,10 @@ function localProgressApi() {
             return;
           }
 
-          const current = await readLocalProgress();
+          const current = await readLocalProgress(testMode);
           const incoming = await readRequestBody(request);
-          const updated = validateProgressUpdate(current, incoming, getDateKey());
+          const updated = validateProgressUpdate(current, incoming, getDateKey(), { testMode });
+          const progressFile = getProgressFile(testMode);
           await mkdir(dirname(progressFile), { recursive: true });
           await writeFile(progressFile, `${JSON.stringify(updated, null, 2)}\n`, 'utf8');
           sendJson(response, 200, updated);

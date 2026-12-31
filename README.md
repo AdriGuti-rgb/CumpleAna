@@ -25,6 +25,10 @@ Abre desde el móvil la dirección de red que muestra Vite. El navegador y el se
 
 Para probar el flujo sin esperar a las fechas, añade `?preview=1` a la dirección. Ese modo desbloquea los 19 grupos y guarda las elecciones de prueba localmente, separadas del progreso normal.
 
+## Modo de prueba en Vercel
+
+Para probar el flujo desplegado, añade `ENABLE_TEST_MODE=true` en las variables de entorno de Vercel y vuelve a desplegar. Abre la web con `?test=1` (por ejemplo, `https://tu-dominio.vercel.app/?test=1`) e introduce el mismo código de acceso. Los 19 grupos estarán desbloqueados y podrás hacer elecciones en varios días seguidos. El modo conserva una sola elección por grupo y guarda sus datos en una clave Redis separada (`<PROGRESS_KEY>:test`), sin tocar las elecciones normales. Quita o desactiva `ENABLE_TEST_MODE` y vuelve a desplegar para cerrar el modo.
+
 ## Despliegue en Vercel
 
 1. Importa este proyecto en Vercel y conecta una base de datos **Upstash Redis** desde la integración de Vercel.

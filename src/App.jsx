@@ -2,7 +2,9 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { days, firstDay } from './photos.js';
 import { EMPTY_PROGRESS, getUnlockedCount } from '../lib/progress.js';
 
-const isPreview = new URLSearchParams(window.location.search).get('preview') === '1';
+const searchParams = new URLSearchParams(window.location.search);
+const isPreview = searchParams.get('preview') === '1';
+const isTestMode = !isPreview && searchParams.get('test') === '1';
 const PREVIEW_STORAGE_KEY = 'cumple-sorpresas-preview-v1';
 const ACCESS_CODE_KEY = 'cumple-progress-access-code-v1';
 
@@ -39,11 +41,11 @@ function normalizeApiProgress(value) {
   };
 }
 
-async function requestProgress(method, token, progress) {
+async function requestProgress(method, token, progress, testMode = false) {
   const headers = {};
   if (token) headers.Authorization = `Bearer ${token}`;
   if (progress) headers['Content-Type'] = 'application/json';
-  const response = await fetch('/api/progress', {
+  const response = await fetch(testMode ? '/api/progress?test=1' : '/api/progress', {
     method,
     headers,
     body: progress ? JSON.stringify(progress) : undefined,
@@ -76,7 +78,7 @@ function App() {
   const [isSaving, setIsSaving] = useState(false);
   const [today, setToday] = useState(getCalendarDateKey);
   const [expandedDayId, setExpandedDayId] = useState(() => {
-    if (isPreview) return days[0]?.id ?? null;
+    if (isPreview || isTestMode) return days[0]?.id ?? null;
     const count = getUnlockedCount(getCalendarDateKey(), firstDay, days.length);
     return count > 0 ? days[count - 1].id : null;
   });
@@ -89,7 +91,7 @@ function App() {
     if (isPreview) return undefined;
     let active = true;
     setApiStatus('loading');
-    requestProgress('GET', token)
+    requestProgress('GET', token, undefined, isTestMode)
       .then((latest) => {
         if (!active) return;
         setProgress(latest);
@@ -135,7 +137,7 @@ function App() {
       if (loading || isSaving) return;
       loading = true;
       try {
-        const latest = await requestProgress('GET', token);
+        const latest = await requestProgress('GET', token, undefined, isTestMode);
         if (active) {
           setProgress(latest);
           setApiError('');
@@ -150,7 +152,7 @@ function App() {
       active = false;
       window.clearInterval(timer);
     };
-  }, [apiStatus, isSaving, token]);
+  }, [apiStatus, isSaving, isTestMode, token]);
 
   useEffect(() => {
     if (!isPrinting) return undefined;
@@ -172,7 +174,7 @@ function App() {
     [progress.selections],
   );
   const selectedToday = progress.lastSelectedOn === today;
-  const unlockedCount = isPreview ? days.length : getUnlockedCount(today, firstDay, days.length);
+  const unlockedCount = isPreview || isTestMode ? days.length : getUnlockedCount(today, firstDay, days.length);
   const firstDayLabel = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })
     .format(new Date(`${firstDay}T12:00:00`));
 
@@ -187,9 +189,14 @@ function App() {
     setToday(selectionDay);
     const latest = progress;
     const dayIndex = days.findIndex((item) => item.id === day.id);
-    const availableCount = isPreview ? days.length : getUnlockedCount(selectionDay, firstDay, days.length);
+    const availableCount = isPreview || isTestMode
+      ? days.length
+      : getUnlockedCount(selectionDay, firstDay, days.length);
     if (dayIndex < 0 || dayIndex >= availableCount) return;
-    if (latest.selections[day.id] || (!isPreview && latest.lastSelectedOn === selectionDay)) return;
+    if (
+      latest.selections[day.id]
+      || (!isPreview && !isTestMode && latest.lastSelectedOn === selectionDay)
+    ) return;
 
     const next = {
       ...latest,
@@ -206,14 +213,14 @@ function App() {
     setIsSaving(true);
     setApiError('');
     try {
-      const saved = await requestProgress('PUT', token, next);
+      const saved = await requestProgress('PUT', token, next, isTestMode);
       setProgress(saved);
       setActiveChoice(null);
     } catch (error) {
       setApiError(error.message);
       if (error.status === 409) {
         try {
-          setProgress(await requestProgress('GET', token));
+          setProgress(await requestProgress('GET', token, undefined, isTestMode));
         } catch (syncError) {
           setApiError(`${error.message} No se pudo actualizar el estado: ${syncError.message}`);
         }
@@ -230,7 +237,7 @@ function App() {
     setApiStatus('loading');
     setApiError('');
     try {
-      const latest = await requestProgress('GET', submittedCode);
+      const latest = await requestProgress('GET', submittedCode, undefined, isTestMode);
       sessionStorage.setItem(ACCESS_CODE_KEY, submittedCode);
       setToken(submittedCode);
       setProgress(latest);
@@ -273,7 +280,7 @@ function App() {
     if (selectedId === photo.id) return 'Elegida';
     if (selectedId) return 'Ya elegiste otra';
     if (isSaving) return 'Guardando…';
-    if (selectedToday && !isPreview) return 'Vuelve mañana';
+    if (selectedToday && !isPreview && !isTestMode) return 'Vuelve mañana';
     return 'Elegir esta foto';
   }
 
@@ -340,7 +347,7 @@ function App() {
         <h1>Un cumpleaños<br />para <em>recordar</em></h1>
         <p className="intro-copy">
           Cada día trae cuatro recuerdos para elegir.<br className="desktop-break" />
-          Escoge tu favorito; solo uno por día.
+          {isTestMode ? 'Modo de prueba: puedes elegir en varios grupos el mismo día.' : 'Escoge tu favorito; solo uno por día.'}
         </p>
         <div className="progress-wrap" aria-label={`${selectedPhotos.length} de ${days.length} fotos elegidas`}>
           <div className="progress-label">
@@ -413,7 +420,9 @@ function App() {
             <div className="daily-note" aria-live="polite">
               <span aria-hidden="true">✦</span>
               <p>
-                {isPreview
+                {isTestMode
+                  ? 'MODO DE PRUEBA EN VERCEL: los 19 grupos están desbloqueados y puedes elegir en varios grupos el mismo día. Estas elecciones se guardan aparte.'
+                  : isPreview
                   ? 'MODO DE PRUEBA: los 19 grupos están desbloqueados. Puedes elegir una foto de cada uno.'
                   : unlockedCount === 0
                     ? `La primera selección se abre el ${firstDayLabel}; cada día aparece un grupo de cuatro fotos.`
@@ -430,7 +439,10 @@ function App() {
                 const isUnlocked = dayIndex < unlockedCount;
                 const isExpanded = expandedDayId === day.id;
                 const selectedId = progress.selections[day.id];
-                const canChoose = isUnlocked && !selectedId && (isPreview || !selectedToday) && !isSaving;
+                const canChoose = isUnlocked
+                  && !selectedId
+                  && (isPreview || isTestMode || !selectedToday)
+                  && !isSaving;
 
                 return (
                   <section className={`day-group${isUnlocked ? ' available' : ' locked'}${isExpanded ? ' expanded' : ''}`} key={day.id}>

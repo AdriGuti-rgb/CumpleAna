@@ -44,3 +44,20 @@ test('rejects a selection for a day that is not unlocked yet', () => {
     (error) => error instanceof ProgressError && error.status === 409,
   );
 });
+
+test('test mode allows selecting multiple days on the same calendar day', () => {
+  const date = '2026-12-31';
+  const afterFirst = validateProgressUpdate(
+    EMPTY_PROGRESS,
+    { selections: { '19': '76' }, lastSelectedOn: date },
+    date,
+    { testMode: true },
+  );
+  const afterSecond = validateProgressUpdate(
+    afterFirst,
+    { selections: { '01': '01', '19': '76' }, lastSelectedOn: date },
+    date,
+    { testMode: true },
+  );
+  assert.deepEqual(afterSecond.selections, { '01': '01', '19': '76' });
+});
