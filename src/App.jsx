@@ -77,7 +77,7 @@ function App() {
   const [today, setToday] = useState(getCalendarDateKey);
   const [expandedDayId, setExpandedDayId] = useState(() => {
     if (isPreview) return days[0]?.id ?? null;
-    const count = getUnlockedCount(getLocalDateKey(), firstDay, days.length);
+    const count = getUnlockedCount(getCalendarDateKey(), firstDay, days.length);
     return count > 0 ? days[count - 1].id : null;
   });
 
