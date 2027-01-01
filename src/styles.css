@@ -46,6 +46,17 @@ main { max-width: 1180px; padding: 0 42px; margin: 0 auto; }
 .access-submit:hover { background: var(--rose-dark); }
 .access-form .access-error { margin: 0; color: #a33e4a; font-size: 12px; }
 
+.teaser-page { display: flex; max-width: none; min-height: 100vh; flex-direction: column; align-items: center; justify-content: center; gap: 26px; padding: 28px 20px; background: radial-gradient(ellipse at 50% 25%, rgba(244, 224, 214, .55), transparent 34rem), var(--paper); }
+.teaser-card { width: min(620px, 100%); padding: clamp(38px, 8vw, 78px) clamp(24px, 8vw, 68px); border: 1px solid #eadbd2; border-radius: 7px; background: rgba(255,255,255,.72); box-shadow: 0 16px 45px rgba(109, 69, 60, .07); text-align: center; }
+.teaser-card h1 { margin: 25px 0 22px; color: var(--ink); font-size: clamp(47px, 8vw, 68px); }
+.teaser-copy { max-width: 430px; margin: 0 auto; color: #806b64; font-size: 15px; line-height: 1.9; }
+.teaser-divider { display: block; margin: 28px 0 18px; color: var(--rose); font-size: 21px; }
+.teaser-note { margin: 0; color: var(--rose-dark); font-family: 'Playfair Display', serif; font-size: 18px; font-style: italic; }
+.simulation-date { margin: 28px 0 0; color: #aa928a; font-size: 10px; letter-spacing: 1px; }
+.simulation-links { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin: 15px auto; color: #806b64; font-size: 11px; }
+.simulation-links a { padding: 7px 10px; border: 1px solid #e8d5ce; border-radius: 20px; color: var(--rose-dark); text-decoration: none; }
+.simulation-links a[aria-current="date"] { background: #f5e6e2; }
+
 .topbar {
   position: sticky;
   top: 0;
@@ -241,6 +252,13 @@ footer { display: flex; align-items: center; justify-content: center; gap: 8px; 
 
 @media (max-width: 520px) {
   main { padding: 0 17px; }
+  .teaser-page { gap: 18px; padding: 18px 14px; }
+  .teaser-card { padding: 42px 23px; }
+  .teaser-card h1 { font-size: 48px; }
+  .teaser-copy { font-size: 13px; }
+  .teaser-note { font-size: 16px; }
+  .simulation-links { gap: 5px; font-size: 10px; }
+  .simulation-links a { padding: 6px 8px; }
   .topbar { height: 68px; }
   .intro { padding: 57px 0 47px; }
   .intro .eyebrow { font-size: 8px; letter-spacing: 1.5px; gap: 7px; }

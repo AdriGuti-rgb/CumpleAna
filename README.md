@@ -4,7 +4,11 @@ Aplicación React con una API para descubrir fotos sorpresa y guardar las elecci
 
 ## Cambiar las fotos
 
-La página incluye 76 imágenes de muestra: cuatro opciones para cada uno de los 19 días. Reemplaza `public/fotos/01.jpg` a `public/fotos/76.jpg`, conservando esos nombres. En `src/photos.js`, completa `originalReferences` con el nombre original o la fecha de cada foto para localizarla luego en Google Fotos. La fecha inicial se configura en `lib/progress.js`.
+La página muestra 76 imágenes: cuatro opciones para cada uno de los 19 días. Admite archivos `.jpg`, `.jpeg`, `.png`, `.heic` y `.heif`. Antes de iniciar Vite o generar el despliegue, el proyecto crea vistas previas JPEG optimizadas de las HEIC/HEIF; los archivos originales no se modifican y esas vistas previas se regeneran automáticamente.
+
+El número del archivo determina el orden: `01`–`04` son las opciones del día 1, `05`–`08` las del día 2, hasta `73`–`76` para el día 19. Copia las imágenes en `public/fotos/` con el número y su extensión original, por ejemplo `01.HEIC`, `02.jpg` o `03.PNG`. Al iniciar Vite o compilar, el proyecto detecta automáticamente la extensión por número y genera las vistas previas HEIC/HEIF. No hay que mantener una lista manual de imágenes. Si hay dos archivos con el mismo número, el proceso avisa y se detiene para evitar asignaciones ambiguas. Para identificar los originales al imprimir, añade una referencia o fecha con ese mismo ID en `originalReferences`.
+
+La fecha inicial se configura en `lib/progress.js`.
 
 Cada grupo se desbloquea en su fecha y solo se permite una elección nueva por día. “Mis elegidas” permite volver a ver las fotos, imprimir o guardar como PDF una hoja de contacto y descargar un CSV.
 
@@ -23,11 +27,11 @@ npm run dev -- --host 0.0.0.0
 
 Abre desde el móvil la dirección de red que muestra Vite. El navegador y el servidor local deben estar en la misma red.
 
-Para probar el flujo sin esperar a las fechas, añade `?preview=1` a la dirección. Ese modo desbloquea los 19 grupos y guarda las elecciones de prueba localmente, separadas del progreso normal.
+Para probar el flujo sin esperar a las fechas, añade `?preview=1` a la dirección. Aparecerá una barra que permite simular el 31 de enero, el 1, 14, 18 o 19 de febrero. El modo evita el acceso a la API, conserva las elecciones de prueba localmente y muestra los 19 grupos al simular el 19 de febrero.
 
 ## Modo de prueba en Vercel
 
-Para probar el flujo desplegado, añade `ENABLE_TEST_MODE=true` en las variables de entorno de Vercel y vuelve a desplegar. Abre la web con `?test=1` (por ejemplo, `https://tu-dominio.vercel.app/?test=1`) e introduce el mismo código de acceso. Los 19 grupos estarán desbloqueados y podrás hacer elecciones en varios días seguidos. El modo conserva una sola elección por grupo y guarda sus datos en una clave Redis separada (`<PROGRESS_KEY>:test`), sin tocar las elecciones normales. Quita o desactiva `ENABLE_TEST_MODE` y vuelve a desplegar para cerrar el modo.
+Para probar el flujo desplegado, añade `ENABLE_TEST_MODE=true` en las variables de entorno de Vercel y vuelve a desplegar. Abre la web con `?test=1` (por ejemplo, `https://tu-dominio.vercel.app/?test=1`) e introduce el mismo código de acceso. El modo conserva una sola elección por grupo y guarda sus datos en una clave Redis separada (`<PROGRESS_KEY>:test`), sin tocar las elecciones normales. Para simular una fecha concreta, usa `?test=1&date=2027-02-01`; aparecerán controles para saltar entre las fechas de prueba. Quita o desactiva `ENABLE_TEST_MODE` y vuelve a desplegar para cerrar el modo.
 
 ## Despliegue en Vercel
 

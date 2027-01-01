@@ -4,6 +4,7 @@ import {
   EMPTY_PROGRESS,
   FIRST_DAY,
   ProgressError,
+  getPagePhase,
   getUnlockedCount,
   validateProgressUpdate,
 } from '../lib/progress.js';
@@ -12,6 +13,15 @@ test('unlocks one daily group from February 1 through February 19', () => {
   assert.equal(getUnlockedCount('2027-01-31', FIRST_DAY, 19), 0);
   assert.equal(getUnlockedCount('2027-02-01', FIRST_DAY, 19), 1);
   assert.equal(getUnlockedCount('2027-02-19', FIRST_DAY, 19), 19);
+});
+
+test('shows teaser phases until the full calendar opens on February 19', () => {
+  assert.equal(getPagePhase('2027-01-31', FIRST_DAY, 19), 'before');
+  assert.equal(getPagePhase('2027-02-01', FIRST_DAY, 19), 'countdown');
+  assert.equal(getPagePhase('2027-02-14', FIRST_DAY, 19), 'countdown');
+  assert.equal(getPagePhase('2027-02-15', FIRST_DAY, 19), 'final-countdown');
+  assert.equal(getPagePhase('2027-02-18', FIRST_DAY, 19), 'final-countdown');
+  assert.equal(getPagePhase('2027-02-19', FIRST_DAY, 19), 'calendar');
 });
 
 test('accepts one selection for an unlocked day', () => {
@@ -46,17 +56,18 @@ test('rejects a selection for a day that is not unlocked yet', () => {
 });
 
 test('test mode allows selecting multiple days on the same calendar day', () => {
-  const date = '2026-12-31';
+  const actualDate = '2027-01-01';
+  const simulatedDate = '2027-02-19';
   const afterFirst = validateProgressUpdate(
     EMPTY_PROGRESS,
-    { selections: { '19': '76' }, lastSelectedOn: date },
-    date,
+    { selections: { '19': '76' }, lastSelectedOn: simulatedDate },
+    actualDate,
     { testMode: true },
   );
   const afterSecond = validateProgressUpdate(
     afterFirst,
-    { selections: { '01': '01', '19': '76' }, lastSelectedOn: date },
-    date,
+    { selections: { '01': '01', '19': '76' }, lastSelectedOn: simulatedDate },
+    actualDate,
     { testMode: true },
   );
   assert.deepEqual(afterSecond.selections, { '01': '01', '19': '76' });

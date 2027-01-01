@@ -31,7 +31,7 @@ for day, photo in pairs(new) do
 end
 if added > 1 then return -3 end
 if not testMode and added == 1 and current.lastSelectedOn == ARGV[2] then return -4 end
-if added == 1 and incoming.lastSelectedOn ~= ARGV[2] then return -5 end
+if not testMode and added == 1 and incoming.lastSelectedOn ~= ARGV[2] then return -5 end
 if added == 0 and incoming.lastSelectedOn ~= current.lastSelectedOn then return -6 end
 redis.call('SET', KEYS[1], ARGV[1])
 return 1

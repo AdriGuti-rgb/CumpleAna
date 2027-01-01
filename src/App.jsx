@@ -1,14 +1,21 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { days, firstDay } from './photos.js';
-import { EMPTY_PROGRESS, getUnlockedCount } from '../lib/progress.js';
+import { EMPTY_PROGRESS, getPagePhase, getUnlockedCount } from '../lib/progress.js';
 
 const searchParams = new URLSearchParams(window.location.search);
 const isPreview = searchParams.get('preview') === '1';
 const isTestMode = !isPreview && searchParams.get('test') === '1';
 const PREVIEW_STORAGE_KEY = 'cumple-sorpresas-preview-v1';
 const ACCESS_CODE_KEY = 'cumple-progress-access-code-v1';
+const testDate = (isPreview || isTestMode) ? searchParams.get('date') : null;
+const hasInvalidTestDate = Boolean(testDate && (
+  !/^\d{4}-\d{2}-\d{2}$/.test(testDate)
+  || Number.isNaN(new Date(`${testDate}T00:00:00.000Z`).getTime())
+  || new Date(`${testDate}T00:00:00.000Z`).toISOString().slice(0, 10) !== testDate
+));
 
 function getCalendarDateKey() {
+  if (testDate && !hasInvalidTestDate) return testDate;
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Europe/Madrid',
     year: 'numeric',
@@ -77,7 +84,10 @@ function App() {
   const [retryCount, setRetryCount] = useState(0);
   const [isSaving, setIsSaving] = useState(false);
   const [today, setToday] = useState(getCalendarDateKey);
+  const phase = getPagePhase(today, firstDay, days.length);
+  const calendarIsLive = phase === 'calendar';
   const [expandedDayId, setExpandedDayId] = useState(() => {
+    if (!calendarIsLive) return null;
     if (isPreview || isTestMode) return days[0]?.id ?? null;
     const count = getUnlockedCount(getCalendarDateKey(), firstDay, days.length);
     return count > 0 ? days[count - 1].id : null;
@@ -88,7 +98,7 @@ function App() {
   }, [progress]);
 
   useEffect(() => {
-    if (isPreview) return undefined;
+    if (isPreview || !calendarIsLive) return undefined;
     let active = true;
     setApiStatus('loading');
     requestProgress('GET', token, undefined, isTestMode)
@@ -112,7 +122,7 @@ function App() {
     return () => {
       active = false;
     };
-  }, [token, retryCount]);
+  }, [calendarIsLive, token, retryCount]);
 
   useEffect(() => {
     const timer = window.setInterval(() => setToday(getCalendarDateKey()), 60_000);
@@ -130,7 +140,7 @@ function App() {
   }, []);
 
   useEffect(() => {
-    if (isPreview || apiStatus !== 'ready') return undefined;
+    if (isPreview || !calendarIsLive || apiStatus !== 'ready') return undefined;
     let active = true;
     let loading = false;
     const timer = window.setInterval(async () => {
@@ -152,7 +162,7 @@ function App() {
       active = false;
       window.clearInterval(timer);
     };
-  }, [apiStatus, isSaving, isTestMode, token]);
+  }, [apiStatus, calendarIsLive, isSaving, isTestMode, token]);
 
   useEffect(() => {
     if (!isPrinting) return undefined;
@@ -174,15 +184,17 @@ function App() {
     [progress.selections],
   );
   const selectedToday = progress.lastSelectedOn === today;
-  const unlockedCount = isPreview || isTestMode ? days.length : getUnlockedCount(today, firstDay, days.length);
+  const unlockedCount = calendarIsLive
+    ? (isPreview || isTestMode ? days.length : getUnlockedCount(today, firstDay, days.length))
+    : 0;
   const firstDayLabel = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })
     .format(new Date(`${firstDay}T12:00:00`));
 
   useEffect(() => {
-    if (!isPreview && unlockedCount > 0) {
+    if (!isPreview && calendarIsLive && unlockedCount > 0) {
       setExpandedDayId(days[unlockedCount - 1].id);
     }
-  }, [unlockedCount]);
+  }, [calendarIsLive, isPreview, unlockedCount]);
 
   async function choosePhoto(day, photo) {
     const selectionDay = getCalendarDateKey();
@@ -289,6 +301,78 @@ function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
+  const simulationLinks = (isPreview || isTestMode) && (
+    <nav className="simulation-links" aria-label="Simular fecha del calendario">
+      <span>Simular fecha:</span>
+      {[
+        ['Antes', '2027-01-31'],
+        ['1 feb', '2027-02-01'],
+        ['14 feb', '2027-02-14'],
+        ['18 feb', '2027-02-18'],
+        ['19 feb', '2027-02-19'],
+      ].map(([label, date]) => (
+        <a
+          href={`?${isTestMode ? 'test=1' : 'preview=1'}&date=${date}`}
+          key={date}
+          aria-current={testDate === date ? 'date' : undefined}
+        >
+          {label}
+        </a>
+      ))}
+    </nav>
+  );
+
+  if (hasInvalidTestDate) {
+    return (
+      <main className="teaser-page">
+        <section className="teaser-card">
+          <p className="access-error" role="alert">
+            La fecha de prueba «{testDate}» no es válida. Usa el formato AAAA-MM-DD.
+          </p>
+        </section>
+      </main>
+    );
+  }
+
+  if (!calendarIsLive) {
+    const teaser = {
+      before: {
+        eyebrow: 'ALGO SE ESTÁ ACERCANDO',
+        title: <>Hay algo<br />en camino.</>,
+        copy: 'Llevo un tiempo preparando una pequeña sorpresa. Todavía no puedo contarte qué es… pero el 1 de febrero empezará todo.',
+        note: 'Vuelve el 1 de febrero.',
+      },
+      countdown: {
+        eyebrow: 'YA EMPEZÓ LA CUENTA ATRÁS',
+        title: <>Cada día<br />un poco más cerca.</>,
+        copy: 'Hay momentos que guardo como pequeños tesoros. En unos días entenderás por qué he estado pensando tanto en ellos.',
+        note: 'La respuesta llega el 19 de febrero.',
+      },
+      'final-countdown': {
+        eyebrow: 'QUEDA MUY POCO',
+        title: <>Casi es<br />el momento.</>,
+        copy: 'No es algo que se pueda envolver. Tiene que ver con nosotros, con todo lo que hemos vivido… y con lo que aún nos queda.',
+        note: 'El 19 de febrero, vuelve por aquí.',
+      },
+    }[phase];
+
+    return (
+      <main className="teaser-page">
+        {simulationLinks}
+        <section className="teaser-card">
+          <p className="eyebrow">{teaser.eyebrow}</p>
+          <h1>{teaser.title}</h1>
+          <p className="teaser-copy">{teaser.copy}</p>
+          <span className="teaser-divider" aria-hidden="true">✦</span>
+          <p className="teaser-note">{teaser.note}</p>
+          {(isPreview || isTestMode) && testDate && (
+            <p className="simulation-date">VISTA DE PRUEBA · {testDate}</p>
+          )}
+        </section>
+      </main>
+    );
+  }
+
   if (!isPreview && apiStatus !== 'ready') {
     return (
       <main className="access-page">
@@ -327,6 +411,7 @@ function App() {
 
   return (
     <main>
+      {simulationLinks}
       <header className="topbar">
         <a className="brand" href="#" aria-label="Inicio">
           <span className="brand-mark">✳</span> para ti

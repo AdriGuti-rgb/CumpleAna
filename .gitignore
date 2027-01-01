@@ -2,3 +2,5 @@ node_modules/
 dist/
 .vercel/
 data/progress.json
+public/fotos-preview/
+src/photo-manifest.json
