@@ -15,12 +15,11 @@ test('unlocks one daily group from February 1 through February 19', () => {
   assert.equal(getUnlockedCount('2027-02-19', FIRST_DAY, 19), 19);
 });
 
-test('shows teaser phases until the full calendar opens on February 19', () => {
+test('shows only the teaser before February 1 and opens the calendar on that date', () => {
   assert.equal(getPagePhase('2027-01-31', FIRST_DAY, 19), 'before');
-  assert.equal(getPagePhase('2027-02-01', FIRST_DAY, 19), 'countdown');
-  assert.equal(getPagePhase('2027-02-14', FIRST_DAY, 19), 'countdown');
-  assert.equal(getPagePhase('2027-02-15', FIRST_DAY, 19), 'final-countdown');
-  assert.equal(getPagePhase('2027-02-18', FIRST_DAY, 19), 'final-countdown');
+  assert.equal(getPagePhase('2027-02-01', FIRST_DAY, 19), 'calendar');
+  assert.equal(getPagePhase('2027-02-14', FIRST_DAY, 19), 'calendar');
+  assert.equal(getPagePhase('2027-02-18', FIRST_DAY, 19), 'calendar');
   assert.equal(getPagePhase('2027-02-19', FIRST_DAY, 19), 'calendar');
 });
 

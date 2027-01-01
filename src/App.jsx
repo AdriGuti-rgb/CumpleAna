@@ -86,10 +86,11 @@ function App() {
   const [today, setToday] = useState(getCalendarDateKey);
   const phase = getPagePhase(today, firstDay, days.length);
   const calendarIsLive = phase === 'calendar';
+  const unrestrictedTest = (isPreview || isTestMode) && !testDate;
   const [expandedDayId, setExpandedDayId] = useState(() => {
     if (!calendarIsLive) return null;
-    if (isPreview || isTestMode) return days[0]?.id ?? null;
-    const count = getUnlockedCount(getCalendarDateKey(), firstDay, days.length);
+    if (unrestrictedTest) return days[0]?.id ?? null;
+    const count = getUnlockedCount(today, firstDay, days.length);
     return count > 0 ? days[count - 1].id : null;
   });
 
@@ -185,7 +186,7 @@ function App() {
   );
   const selectedToday = progress.lastSelectedOn === today;
   const unlockedCount = calendarIsLive
-    ? (isPreview || isTestMode ? days.length : getUnlockedCount(today, firstDay, days.length))
+    ? (unrestrictedTest ? days.length : getUnlockedCount(today, firstDay, days.length))
     : 0;
   const firstDayLabel = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })
     .format(new Date(`${firstDay}T12:00:00`));
@@ -201,13 +202,13 @@ function App() {
     setToday(selectionDay);
     const latest = progress;
     const dayIndex = days.findIndex((item) => item.id === day.id);
-    const availableCount = isPreview || isTestMode
+    const availableCount = unrestrictedTest
       ? days.length
       : getUnlockedCount(selectionDay, firstDay, days.length);
     if (dayIndex < 0 || dayIndex >= availableCount) return;
     if (
       latest.selections[day.id]
-      || (!isPreview && !isTestMode && latest.lastSelectedOn === selectionDay)
+      || (!unrestrictedTest && latest.lastSelectedOn === selectionDay)
     ) return;
 
     const next = {
@@ -292,7 +293,7 @@ function App() {
     if (selectedId === photo.id) return 'Elegida';
     if (selectedId) return 'Ya elegiste otra';
     if (isSaving) return 'Guardando…';
-    if (selectedToday && !isPreview && !isTestMode) return 'Vuelve mañana';
+    if (selectedToday && !unrestrictedTest) return 'Vuelve mañana';
     return 'Elegir esta foto';
   }
 
@@ -307,7 +308,7 @@ function App() {
       {[
         ['Antes', '2027-01-31'],
         ['1 feb', '2027-02-01'],
-        ['14 feb', '2027-02-14'],
+        ['7 feb', '2027-02-07'],
         ['18 feb', '2027-02-18'],
         ['19 feb', '2027-02-19'],
       ].map(([label, date]) => (
@@ -335,36 +336,18 @@ function App() {
   }
 
   if (!calendarIsLive) {
-    const teaser = {
-      before: {
-        eyebrow: 'ALGO SE ESTÁ ACERCANDO',
-        title: <>Hay algo<br />en camino.</>,
-        copy: 'Llevo un tiempo preparando una pequeña sorpresa. Todavía no puedo contarte qué es… pero el 1 de febrero empezará todo.',
-        note: 'Vuelve el 1 de febrero.',
-      },
-      countdown: {
-        eyebrow: 'YA EMPEZÓ LA CUENTA ATRÁS',
-        title: <>Cada día<br />un poco más cerca.</>,
-        copy: 'Hay momentos que guardo como pequeños tesoros. En unos días entenderás por qué he estado pensando tanto en ellos.',
-        note: 'La respuesta llega el 19 de febrero.',
-      },
-      'final-countdown': {
-        eyebrow: 'QUEDA MUY POCO',
-        title: <>Casi es<br />el momento.</>,
-        copy: 'No es algo que se pueda envolver. Tiene que ver con nosotros, con todo lo que hemos vivido… y con lo que aún nos queda.',
-        note: 'El 19 de febrero, vuelve por aquí.',
-      },
-    }[phase];
-
     return (
       <main className="teaser-page">
         {simulationLinks}
         <section className="teaser-card">
-          <p className="eyebrow">{teaser.eyebrow}</p>
-          <h1>{teaser.title}</h1>
-          <p className="teaser-copy">{teaser.copy}</p>
+          <p className="eyebrow">ALGO SE ESTÁ ACERCANDO</p>
+          <h1>Hay algo<br />en camino.</h1>
+          <p className="teaser-copy">
+            Llevo un tiempo preparando una pequeña sorpresa. Todavía no puedo contarte qué es…
+            pero el 1 de febrero empezará todo.
+          </p>
           <span className="teaser-divider" aria-hidden="true">✦</span>
-          <p className="teaser-note">{teaser.note}</p>
+          <p className="teaser-note">Vuelve el 1 de febrero.</p>
           {(isPreview || isTestMode) && testDate && (
             <p className="simulation-date">VISTA DE PRUEBA · {testDate}</p>
           )}
@@ -432,7 +415,9 @@ function App() {
         <h1>Un cumpleaños<br />para <em>recordar</em></h1>
         <p className="intro-copy">
           Cada día trae cuatro recuerdos para elegir.<br className="desktop-break" />
-          {isTestMode ? 'Modo de prueba: puedes elegir en varios grupos el mismo día.' : 'Escoge tu favorito; solo uno por día.'}
+          {unrestrictedTest
+            ? 'Modo de prueba: puedes elegir en varios grupos el mismo día.'
+            : 'Escoge tu favorito; solo uno por día.'}
         </p>
         <div className="progress-wrap" aria-label={`${selectedPhotos.length} de ${days.length} fotos elegidas`}>
           <div className="progress-label">
@@ -505,9 +490,9 @@ function App() {
             <div className="daily-note" aria-live="polite">
               <span aria-hidden="true">✦</span>
               <p>
-                {isTestMode
+                {unrestrictedTest && isTestMode
                   ? 'MODO DE PRUEBA EN VERCEL: los 19 grupos están desbloqueados y puedes elegir en varios grupos el mismo día. Estas elecciones se guardan aparte.'
-                  : isPreview
+                  : unrestrictedTest && isPreview
                   ? 'MODO DE PRUEBA: los 19 grupos están desbloqueados. Puedes elegir una foto de cada uno.'
                   : unlockedCount === 0
                     ? `La primera selección se abre el ${firstDayLabel}; cada día aparece un grupo de cuatro fotos.`
@@ -526,7 +511,7 @@ function App() {
                 const selectedId = progress.selections[day.id];
                 const canChoose = isUnlocked
                   && !selectedId
-                  && (isPreview || isTestMode || !selectedToday)
+                  && (unrestrictedTest || !selectedToday)
                   && !isSaving;
 
                 return (
@@ -652,7 +637,7 @@ function App() {
                   className="choose-button modal-choose"
                   disabled={
                     progress.selections[activeChoice.day.id] !== undefined
-                    || (selectedToday && !isPreview)
+                    || (selectedToday && !unrestrictedTest)
                     || isSaving
                   }
                   onClick={() => choosePhoto(activeChoice.day, activeChoice.photo)}
@@ -661,7 +646,7 @@ function App() {
                     ? 'Ya elegiste una foto para este día'
                     : isSaving
                       ? 'Guardando…'
-                    : selectedToday && !isPreview
+                    : selectedToday && !unrestrictedTest
                       ? 'Ya elegiste la foto de hoy'
                       : 'Elegir esta foto'}
                 </button>

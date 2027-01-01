@@ -27,11 +27,11 @@ npm run dev -- --host 0.0.0.0
 
 Abre desde el móvil la dirección de red que muestra Vite. El navegador y el servidor local deben estar en la misma red.
 
-Para probar el flujo sin esperar a las fechas, añade `?preview=1` a la dirección. Aparecerá una barra que permite simular el 31 de enero, el 1, 14, 18 o 19 de febrero. El modo evita el acceso a la API, conserva las elecciones de prueba localmente y muestra los 19 grupos al simular el 19 de febrero.
+Para probar el flujo sin esperar a las fechas, añade `?preview=1` a la dirección. Aparecerá una barra que permite simular el 31 de enero, el 1, 7, 18 o 19 de febrero. El modo evita el acceso a la API y conserva las elecciones de prueba localmente. Antes del 1 de febrero verás solo la portada; desde el 1 verás el calendario con tantos grupos desbloqueados como corresponda a la fecha simulada.
 
 ## Modo de prueba en Vercel
 
-Para probar el flujo desplegado, añade `ENABLE_TEST_MODE=true` en las variables de entorno de Vercel y vuelve a desplegar. Abre la web con `?test=1` (por ejemplo, `https://tu-dominio.vercel.app/?test=1`) e introduce el mismo código de acceso. El modo conserva una sola elección por grupo y guarda sus datos en una clave Redis separada (`<PROGRESS_KEY>:test`), sin tocar las elecciones normales. Para simular una fecha concreta, usa `?test=1&date=2027-02-01`; aparecerán controles para saltar entre las fechas de prueba. Quita o desactiva `ENABLE_TEST_MODE` y vuelve a desplegar para cerrar el modo.
+Para probar el flujo desplegado, añade `ENABLE_TEST_MODE=true` en las variables de entorno de Vercel y vuelve a desplegar. Abre la web con `?test=1` e introduce el mismo código de acceso. Sin fecha simulada, el modo abre todos los grupos para probarlos; sus elecciones se guardan en una clave Redis separada (`<PROGRESS_KEY>:test`). Para simular el calendario real, añade `&date=2027-02-07` (por ejemplo, `?test=1&date=2027-02-07`); se mostrarán solo los grupos desbloqueados para ese día. Las elecciones de prueba no alteran las reales. Quita o desactiva `ENABLE_TEST_MODE` y vuelve a desplegar para cerrar el modo.
 
 ## Despliegue en Vercel
 
